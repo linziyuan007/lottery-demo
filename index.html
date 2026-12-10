@@ -22,7 +22,7 @@
     .home-content > img { height: 100%; }
     .fixed-bottom-nav { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--nav-height) + var(--safe-bottom)); padding-bottom: var(--safe-bottom); z-index: 4; background: #fff; }
     .nav-art { position: relative; height: var(--nav-height); overflow: hidden; }
-    .nav-art img { position: absolute; left: 0; top: calc(-804 * var(--unit)); width: 100%; height: calc(896 * var(--unit)); }
+    .nav-art img { position: absolute; left: 0; top: 0; width: 100%; height: calc(68 * var(--unit)); }
     .nav-art .hotspot { top: 0; width: 25%; height: 100%; border-radius: 0; }
     .fit-canvas { position: absolute; left: 50%; bottom: var(--safe-bottom); width: var(--fit-width, 100%); height: var(--fit-height, 100%); transform: translateX(-50%); }
     .fit-canvas > img { width: 100%; height: 100%; }
@@ -65,15 +65,15 @@
     const rulesHtml = `<div class="rules-content"><h1>Regras do Produto</h1><h2>Como funciona o Kwai Sorte</h2><p>No Kwai Sorte, você compra pontos, usa para resgatar benefícios, e cada compra vem com participações gratuitas nos sorteios — sem custo adicional.</p><h2>Participação</h2><div class="list">Para participar, você precisa:<br>● Ter 18 anos ou mais<br>● Possuir CPF válido<br>● Possuir conta Kwai ativa<br>● Residir no Brasil</div><h2>Sorte na Hora — prêmio instantâneo</h2><div class="list">1. Compre pontos e receba jogadas gratuitas.<br>2. Raspe as 9 áreas para revelar os símbolos.<br>3. Se aparecerem 3 valores exatamente idênticos, você foi contemplado.</div><h2>Sorte Grande — sorteio por período</h2><div class="list">1. A compra de pontos vem com números da sorte gratuitos.<br>2. No dia do sorteio, a Loteria Federal é usada para apurar o número premiado.<br>3. Se o seu número for igual ao número sorteado, você é o contemplado.<br>4. Se ninguém tiver o número exato, a regra de aproximação entra em ação: vale o participante com o número imediatamente superior, seguindo de 1 em 1, até encontrar um contemplado.<br>5. O ganhador recebe 100% do prêmio total. Prêmio desta edição: R$ 100.000.</div><h2>Como receber o prêmio</h2><p>Para prêmios de até R$ 1.000, o valor é creditado automaticamente na sua carteira e pode ser sacado via Pix.<br>Para prêmios acima de R$ 1.000, o emissor entrará em contato para confirmar seus dados. Você precisará enviar:<br>● CPF válido;<br>● Documento de identificação com foto;<br>● Comprovante de residência atualizado;<br>● Dados bancários em nome do contemplado.<br>Após a verificação, o valor será pago via Pix diretamente na sua conta. Você não paga nada para receber o prêmio. O prêmio será pago em até 15 dias úteis, contados da apresentação completa da documentação.</p><h2>Pontos</h2><p>Os pontos têm validade de 3 meses a partir da data de crédito. Use-os para resgatar benefícios dentro do Kwai Sorte.<br>Você pode solicitar reembolso dentro de 7 dias da compra, desde que os pontos não tenham sido usados, as jogadas não tenham sido usadas e os números da sorte não tenham participado de sorteio. Após a confirmação do pagamento, os pontos são creditados imediatamente e as participações nos sorteios são geradas no mesmo momento. Depois de 7 dias, ou se os pontos, as jogadas ou os números já foram utilizados, a compra não é reembolsável.</p><div class="list">Os pontos:<br>● Expiram após 3 meses, sem compensação<br>● Não podem ser sacados como dinheiro<br>● Não podem ser vendidos, emprestados ou transferidos</div></div>`;
 
     const screens = {
-      [HOME]: { name: "界面", image: "assets/home.png", scrollImage: "assets/home-scroll-content.png" },
-      "1490:7991": { name: "已参与", image: "assets/joined.png" },
-      "1490:7740": { name: "积分", image: "assets/points.png" },
-      "1490:7887": { name: "个人中心", image: "assets/profile.png" },
-      "1490:8384": { name: "刮刮乐弹层", image: "assets/scratch-intro.png" },
-      "1490:8610": { name: "刮刮乐待刮", image: "assets/scratch-ready.png" },
-      "1490:8822": { name: "刮刮乐结果", image: "assets/scratch-result.png" },
-      "1490:8968": { name: "未参与", image: "assets/not-joined.png" },
-      "1490:9066": { name: "规则明细", image: "assets/rules-fixed-bg.png", rulesBody: "assets/rules-body-scroll.png" }
+      [HOME]: { name: "界面", image: "assets/home-scroll-content.webp", navImage: "assets/home-nav.webp" },
+      "1490:7991": { name: "已参与", image: "assets/joined.webp", navImage: "assets/joined-nav.webp" },
+      "1490:7740": { name: "积分", image: "assets/points.webp", navImage: "assets/points-nav.webp" },
+      "1490:7887": { name: "个人中心", image: "assets/profile.webp", navImage: "assets/profile-nav.webp" },
+      "1490:8384": { name: "刮刮乐弹层", image: "assets/scratch-intro.webp" },
+      "1490:8610": { name: "刮刮乐待刮", image: "assets/scratch-ready.webp" },
+      "1490:8822": { name: "刮刮乐结果", image: "assets/scratch-result.webp" },
+      "1490:8968": { name: "未参与", image: "assets/not-joined.webp" },
+      "1490:9066": { name: "规则明细", image: "assets/rules-fixed-bg.webp", rulesBody: true }
     };
 
     const hotspots = [
@@ -107,7 +107,7 @@
     const back = document.getElementById("back");
     const toggleHotspots = document.getElementById("toggleHotspots");
     const historyStack = [];
-    let current = HOME;
+    let current = "1490:9066";
 
     const tabScreens = [HOME, "1490:7991", "1490:7740", "1490:7887"];
 
@@ -131,7 +131,7 @@
       section.dataset.screen = id;
       if (tabScreens.includes(id)) {
         section.classList.add("has-nav");
-        section.innerHTML = `<div class="scroll-body"><div class="content-canvas${id === HOME ? " home-content" : ""}"><img src="${screen.scrollImage || screen.image}" alt="${screen.name}主体" draggable="false"></div></div><nav class="fixed-bottom-nav" aria-label="底部导航"><div class="nav-art"><img src="${screen.image}" alt="${screen.name}底部导航" draggable="false"></div></nav>`;
+        section.innerHTML = `<div class="scroll-body"><div class="content-canvas${id === HOME ? " home-content" : ""}"><img data-src="${screen.image}" decoding="async" alt="${screen.name}主体" draggable="false"></div></div><nav class="fixed-bottom-nav" aria-label="底部导航"><div class="nav-art"><img data-src="${screen.navImage}" decoding="async" alt="${screen.name}底部导航" draggable="false"></div></nav>`;
         tabScreens.forEach((destination, index) => {
           const tab = document.createElement("button");
           tab.type = "button";
@@ -143,9 +143,9 @@
           section.querySelector(".nav-art").appendChild(tab);
         });
       } else if (screen.rulesBody) {
-        section.innerHTML = `<div class="fit-canvas"><img src="${screen.image}" alt="${screen.name}" draggable="false"><div class="rules-body">${rulesHtml}</div><div class="rules-footer"><img src="assets/rules-footer-button.png" alt="底部按钮" draggable="false"></div></div>`;
+        section.innerHTML = `<div class="fit-canvas"><img data-src="${screen.image}" decoding="async" alt="${screen.name}" draggable="false"><div class="rules-body">${rulesHtml}</div><div class="rules-footer"><img data-src="assets/rules-footer-button.png" decoding="async" alt="底部按钮" draggable="false"></div></div>`;
       } else {
-        section.innerHTML = `<div class="fit-canvas"><img src="${screen.image}" alt="${screen.name}" draggable="false"></div>`;
+        section.innerHTML = `<div class="fit-canvas"><img data-src="${screen.image}" decoding="async" alt="${screen.name}" draggable="false"></div>`;
       }
       stage.appendChild(section);
 
@@ -182,6 +182,14 @@
       target.appendChild(button);
     }
 
+    function loadScreenImages(screen) {
+      screen.querySelectorAll("img[data-src]").forEach(image => {
+        image.setAttribute("fetchpriority", "high");
+        image.src = image.dataset.src;
+        delete image.dataset.src;
+      });
+    }
+
     function go(id, push) {
       if (!screens[id]) return;
       if (push && id !== current) historyStack.push(current);
@@ -190,6 +198,7 @@
         const active = s.dataset.screen === id;
         s.classList.toggle("active", active);
         if (active) {
+          loadScreenImages(s);
           s.querySelector(".scroll-body")?.scrollTo(0, 0);
           s.querySelector(".rules-body")?.scrollTo(0, 0);
         }
