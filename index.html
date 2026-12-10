@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Offline Prototype Demo</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; min-height: 100%; background: #111; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif; }
+    body { display: grid; place-items: center; padding: 20px; color: #fff; }
+    .shell { width: min(414px, 100vw); }
+    .stage { position: relative; width: min(414px, 100vw - 24px); aspect-ratio: 414 / 896; margin: 0 auto; overflow: hidden; border-radius: 28px; background: #000; box-shadow: 0 24px 80px rgba(0,0,0,.55); }
+    .screen { position: absolute; inset: 0; display: none; background: #000; overflow: hidden; }
+    .screen.active { display: block; animation: fade .16s ease-out; }
+    .screen > img { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+    .scroll-body { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 92px; }
+    .scroll-body img { width: 100%; height: auto; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+    .fixed-bottom-nav { position: absolute; left: 0; right: 0; bottom: 0; height: 10.267857%; overflow: hidden; z-index: 4; background: #000; }
+    .fixed-bottom-nav img { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+    .rules-body { position: absolute; left: 5.797101%; top: 35.044643%; width: 88.405797%; height: 52.8125%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; z-index: 3; padding: 0 0 24px; color: #222; background: #fff; font-family: Roboto, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+    .rules-footer { position: absolute; left: 0; right: 0; bottom: 0; height: 11.160714%; z-index: 6; background: transparent; }
+    .rules-footer::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; background: #fff; }
+    .rules-footer img { position: relative; z-index: 1; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+    .rules-content { font-size: 16px; line-height: 1.5; white-space: pre-line; }
+    .rules-content h1 { margin: 0 0 12px; font-size: 20px; line-height: 1.15; font-weight: 700; }
+    .rules-content h2 { margin: 24px 0 8px; font-size: 18px; line-height: 1.2; font-weight: 700; }
+    .rules-content p { margin: 0 0 12px; }
+    .rules-content .list { margin-bottom: 12px; }
+    .hotspot { position: absolute; display: block; border: 0; padding: 0; background: rgba(255, 184, 0, 0); cursor: pointer; z-index: 5; }
+    .show-hotspots .hotspot { background: rgba(255, 184, 0, .22); outline: 1px solid rgba(255, 184, 0, .85); border-radius: 8px; }
+    .hotspot:active { background: rgba(255,255,255,.18); }
+    .toolbar { display: none; grid-template-columns: 1fr auto; gap: 10px; width: min(414px, 100vw - 24px); margin: 12px auto 0; font-size: 12px; color: rgba(255,255,255,.78); }
+    .nav { display: flex; flex-wrap: wrap; gap: 6px; }
+    button { height: 32px; border: 1px solid rgba(255,255,255,.18); border-radius: 16px; background: rgba(255,255,255,.08); color: #fff; padding: 0 10px; font-size: 12px; }
+    button.active { background: #fff; color: #111; }
+    .actions { display: flex; gap: 6px; }
+    .hint { grid-column: 1 / -1; opacity: .68; line-height: 1.5; }
+    @keyframes fade { from { opacity: .55; transform: scale(.996); } to { opacity: 1; transform: scale(1); } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="stage" id="stage" aria-label="离线原型演示"></section>
+    <div class="toolbar">
+      <div class="nav" id="nav"></div>
+      <div class="actions">
+        <button type="button" id="toggleHotspots">显示热区</button>
+        <button type="button" id="back">返回</button>
+      </div>
+      <div class="hint">“界面”页底部导航固定；“规则明细”页弹窗和底部按钮固定，规则正文可上下滑动。</div>
+    </div>
+  </main>
+
+  <script>
+    const HOME = "1490:8152";
+    const rulesHtml = `<div class="rules-content"><h1>Regras do Produto</h1><h2>Como funciona o Kwai Sorte</h2><p>No Kwai Sorte, você compra pontos, usa para resgatar benefícios, e cada compra vem com participações gratuitas nos sorteios — sem custo adicional.</p><h2>Participação</h2><div class="list">Para participar, você precisa:<br>● Ter 18 anos ou mais<br>● Possuir CPF válido<br>● Possuir conta Kwai ativa<br>● Residir no Brasil</div><h2>Sorte na Hora — prêmio instantâneo</h2><div class="list">1. Compre pontos e receba jogadas gratuitas.<br>2. Raspe as 9 áreas para revelar os símbolos.<br>3. Se aparecerem 3 valores exatamente idênticos, você foi contemplado.</div><h2>Sorte Grande — sorteio por período</h2><div class="list">1. A compra de pontos vem com números da sorte gratuitos.<br>2. No dia do sorteio, a Loteria Federal é usada para apurar o número premiado.<br>3. Se o seu número for igual ao número sorteado, você é o contemplado.<br>4. Se ninguém tiver o número exato, a regra de aproximação entra em ação: vale o participante com o número imediatamente superior, seguindo de 1 em 1, até encontrar um contemplado.<br>5. O ganhador recebe 100% do prêmio total. Prêmio desta edição: R$ 100.000.</div><h2>Como receber o prêmio</h2><p>Para prêmios de até R$ 1.000, o valor é creditado automaticamente na sua carteira e pode ser sacado via Pix.<br>Para prêmios acima de R$ 1.000, o emissor entrará em contato para confirmar seus dados. Você precisará enviar:<br>● CPF válido;<br>● Documento de identificação com foto;<br>● Comprovante de residência atualizado;<br>● Dados bancários em nome do contemplado.<br>Após a verificação, o valor será pago via Pix diretamente na sua conta. Você não paga nada para receber o prêmio. O prêmio será pago em até 15 dias úteis, contados da apresentação completa da documentação.</p><h2>Pontos</h2><p>Os pontos têm validade de 3 meses a partir da data de crédito. Use-os para resgatar benefícios dentro do Kwai Sorte.<br>Você pode solicitar reembolso dentro de 7 dias da compra, desde que os pontos não tenham sido usados, as jogadas não tenham sido usadas e os números da sorte não tenham participado de sorteio. Após a confirmação do pagamento, os pontos são creditados imediatamente e as participações nos sorteios são geradas no mesmo momento. Depois de 7 dias, ou se os pontos, as jogadas ou os números já foram utilizados, a compra não é reembolsável.</p><div class="list">Os pontos:<br>● Expiram após 3 meses, sem compensação<br>● Não podem ser sacados como dinheiro<br>● Não podem ser vendidos, emprestados ou transferidos</div></div>`;
+
+    const screens = {
+      [HOME]: { name: "界面", image: "assets/home.png", scrollImage: "assets/home-scroll-content.png" },
+      "1490:7991": { name: "已参与", image: "assets/joined.png" },
+      "1490:7740": { name: "积分", image: "assets/points.png" },
+      "1490:7887": { name: "个人中心", image: "assets/profile.png" },
+      "1490:8384": { name: "刮刮乐弹层", image: "assets/scratch-intro.png" },
+      "1490:8610": { name: "刮刮乐待刮", image: "assets/scratch-ready.png" },
+      "1490:8822": { name: "刮刮乐结果", image: "assets/scratch-result.png" },
+      "1490:8968": { name: "未参与", image: "assets/not-joined.png" },
+      "1490:9066": { name: "规则明细", image: "assets/rules-fixed-bg.png", rulesBody: "assets/rules-body-scroll.png" }
+    };
+
+    const hotspots = [
+      { screen: "1490:7740", x: 120, y: 780, w: 80, h: 92, to: "1490:7991" },
+      { screen: "1490:7740", x: 318, y: 780, w: 76, h: 92, to: "1490:7887" },
+      { screen: "1490:7740", x: 14, y: 780, w: 78, h: 92, to: HOME },
+      { screen: "1490:7887", x: 120, y: 780, w: 80, h: 92, to: "1490:7991" },
+      { screen: "1490:7887", x: 220, y: 780, w: 78, h: 92, to: "1490:7740" },
+      { screen: "1490:7887", x: 14, y: 780, w: 78, h: 92, to: HOME },
+      { screen: "1490:7991", x: 220, y: 780, w: 78, h: 92, to: "1490:7740" },
+      { screen: "1490:7991", x: 318, y: 780, w: 76, h: 92, to: "1490:7887" },
+      { screen: "1490:7991", x: 14, y: 780, w: 78, h: 92, to: HOME },
+      { screen: "1490:7991", x: 19, y: 317, w: 376, h: 262, to: "1490:8968" },
+      { screen: "1490:7991", x: 19, y: 141, w: 376, h: 148, to: "1490:8384" },
+      { screen: HOME, x: 330, y: 40, w: 78, h: 64, to: "1490:9066", layer: "scroll" },
+      { screen: HOME, x: 120, y: 780, w: 80, h: 92, to: "1490:7991", layer: "nav" },
+      { screen: HOME, x: 220, y: 780, w: 78, h: 92, to: "1490:7740", layer: "nav" },
+      { screen: HOME, x: 318, y: 780, w: 76, h: 92, to: "1490:7887", layer: "nav" },
+      { screen: "1490:8384", x: 24, y: 780, w: 366, h: 86, to: "1490:8610" },
+      { screen: "1490:8610", x: 18, y: 735, w: 378, h: 120, to: "1490:8822" },
+      { screen: "1490:8610", x: 10, y: 44, w: 64, h: 60, to: "1490:7991" },
+      { screen: "1490:8822", x: 18, y: 735, w: 378, h: 120, to: "1490:8610" },
+      { screen: "1490:8822", x: 10, y: 44, w: 64, h: 60, to: "1490:7991" },
+      { screen: "1490:8968", x: 10, y: 36, w: 64, h: 64, to: "1490:7991" },
+      { screen: "1490:8968", x: 24, y: 660, w: 366, h: 78, to: HOME },
+      { screen: "1490:9066", x: 0, y: 796, w: 414, h: 100, to: HOME, layer: "rulesFooter" }
+    ];
+
+    const stage = document.getElementById("stage");
+    const nav = document.getElementById("nav");
+    const back = document.getElementById("back");
+    const toggleHotspots = document.getElementById("toggleHotspots");
+    const historyStack = [];
+    let current = HOME;
+
+    for (const [id, screen] of Object.entries(screens)) {
+      const section = document.createElement("section");
+      section.className = "screen";
+      section.dataset.screen = id;
+      if (id === HOME) {
+        section.innerHTML = `<div class="scroll-body"><img src="${screen.scrollImage}" alt="${screen.name}主体" draggable="false"></div><div class="fixed-bottom-nav"><img src="${screen.image}" alt="${screen.name}底部导航" draggable="false"></div>`;
+      } else if (screen.rulesBody) {
+        section.innerHTML = `<img src="${screen.image}" alt="${screen.name}" draggable="false"><div class="rules-body">${rulesHtml}</div><div class="rules-footer"><img src="assets/rules-footer-button.png" alt="底部按钮" draggable="false"></div>`;
+      } else {
+        section.innerHTML = `<img src="${screen.image}" alt="${screen.name}" draggable="false">`;
+      }
+      stage.appendChild(section);
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.target = id;
+      button.textContent = screen.name;
+      button.addEventListener("click", () => go(id, true));
+      nav.appendChild(button);
+    }
+
+    for (const h of hotspots) {
+      const root = stage.querySelector(`[data-screen="${h.screen}"]`);
+      if (!root || !screens[h.to]) continue;
+      let target = root;
+      let baseHeight = 896;
+      let y = h.y;
+      if (h.screen === HOME && h.layer === "scroll") {
+        target = root.querySelector(".scroll-body");
+        baseHeight = 1267;
+      }
+      if (h.screen === HOME && h.layer === "nav") {
+        target = root.querySelector(".fixed-bottom-nav");
+        y = h.y - 804;
+        baseHeight = 92;
+      }
+      if (h.layer === "rulesFooter") {
+        target = root.querySelector(".rules-footer");
+        y = h.y - 796;
+        baseHeight = 100;
+      }
+      const button = document.createElement("button");
+      button.className = "hotspot";
+      button.type = "button";
+      button.style.left = `${h.x / 414 * 100}%`;
+      button.style.top = `${y / baseHeight * 100}%`;
+      button.style.width = `${h.w / 414 * 100}%`;
+      button.style.height = `${h.h / baseHeight * 100}%`;
+      button.setAttribute("aria-label", `跳转到${screens[h.to].name}`);
+      button.addEventListener("click", () => go(h.to, true));
+      target.appendChild(button);
+    }
+
+    function go(id, push) {
+      if (!screens[id]) return;
+      if (push && id !== current) historyStack.push(current);
+      current = id;
+      document.querySelectorAll(".screen").forEach(s => {
+        const active = s.dataset.screen === id;
+        s.classList.toggle("active", active);
+        if (active) {
+          s.querySelector(".scroll-body")?.scrollTo(0, 0);
+          s.querySelector(".rules-body")?.scrollTo(0, 0);
+        }
+      });
+      document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.target === id));
+    }
+
+    back.addEventListener("click", () => {
+      const previous = historyStack.pop();
+      if (previous) go(previous, false);
+    });
+    toggleHotspots.addEventListener("click", () => {
+      stage.classList.toggle("show-hotspots");
+      toggleHotspots.textContent = stage.classList.contains("show-hotspots") ? "隐藏热区" : "显示热区";
+    });
+    window.addEventListener("keydown", e => {
+      if (e.key === "Escape" || e.key === "Backspace") back.click();
+    });
+
+    go(current, false);
+  </script>
+</body>
+</html>
