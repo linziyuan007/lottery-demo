@@ -6,17 +6,26 @@
   <title>Offline Prototype Demo</title>
   <style>
     * { box-sizing: border-box; }
-    html, body { margin: 0; width: 100%; min-height: 100%; background: #111; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif; }
-    body { display: grid; place-items: center; padding: 20px; color: #fff; }
-    .shell { width: min(414px, 100vw); }
-    .stage { position: relative; width: min(414px, 100vw - 24px); aspect-ratio: 414 / 896; margin: 0 auto; overflow: hidden; border-radius: 28px; background: #000; box-shadow: 0 24px 80px rgba(0,0,0,.55); }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #111; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif; }
+    body { color: #fff; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }
+    .shell { width: min(414px, 100%); height: 100%; margin: 0 auto; }
+    .stage { --unit: 1px; --nav-height: 68px; --safe-bottom: env(safe-area-inset-bottom, 0px); position: relative; width: 100%; height: 100%; overflow: hidden; background: #000; }
+    @supports (height: 100dvh) { body { height: 100dvh; } }
     .screen { position: absolute; inset: 0; display: none; background: #000; overflow: hidden; }
-    .screen.active { display: block; animation: fade .16s ease-out; }
-    .screen > img { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
-    .scroll-body { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 92px; }
-    .scroll-body img { width: 100%; height: auto; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
-    .fixed-bottom-nav { position: absolute; left: 0; right: 0; bottom: 0; height: 10.267857%; overflow: hidden; z-index: 4; background: #000; }
-    .fixed-bottom-nav img { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+    .screen.active { display: block; }
+    .screen.has-nav { background: #fff; }
+    .screen img { display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+    .scroll-body { position: absolute; inset: 0 0 calc(var(--nav-height) + var(--safe-bottom)); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    .content-canvas { position: relative; width: 100%; height: calc(804 * var(--unit)); overflow: hidden; }
+    .content-canvas > img { position: absolute; top: 0; left: 0; width: 100%; height: calc(896 * var(--unit)); }
+    .content-canvas.home-content { height: calc(1267 * var(--unit)); }
+    .home-content > img { height: 100%; }
+    .fixed-bottom-nav { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--nav-height) + var(--safe-bottom)); padding-bottom: var(--safe-bottom); z-index: 4; background: #fff; }
+    .nav-art { position: relative; height: var(--nav-height); overflow: hidden; }
+    .nav-art img { position: absolute; left: 0; top: calc(-804 * var(--unit)); width: 100%; height: calc(896 * var(--unit)); }
+    .nav-art .hotspot { top: 0; width: 25%; height: 100%; border-radius: 0; }
+    .fit-canvas { position: absolute; left: 50%; bottom: var(--safe-bottom); width: var(--fit-width, 100%); height: var(--fit-height, 100%); transform: translateX(-50%); }
+    .fit-canvas > img { width: 100%; height: 100%; }
     .rules-body { position: absolute; left: 5.797101%; top: 35.044643%; width: 88.405797%; height: 52.8125%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; z-index: 3; padding: 0 0 24px; color: #222; background: #fff; font-family: Roboto, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
     .rules-footer { position: absolute; left: 0; right: 0; bottom: 0; height: 11.160714%; z-index: 6; background: transparent; }
     .rules-footer::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; background: #fff; }
@@ -100,16 +109,43 @@
     const historyStack = [];
     let current = HOME;
 
+    const tabScreens = [HOME, "1490:7991", "1490:7740", "1490:7887"];
+
+    function resizeLayout() {
+      if (!CSS.supports("height", "100dvh")) document.body.style.height = `${window.innerHeight}px`;
+      const unit = stage.clientWidth / 414;
+      const safeBottom = parseFloat(getComputedStyle(stage).getPropertyValue("--safe-bottom")) || 0;
+      const fit = Math.min(unit, Math.max(0, stage.clientHeight - safeBottom) / 896);
+      stage.style.setProperty("--unit", `${unit}px`);
+      stage.style.setProperty("--nav-height", `${Math.max(48, 68 * unit)}px`);
+      stage.style.setProperty("--fit-width", `${414 * fit}px`);
+      stage.style.setProperty("--fit-height", `${896 * fit}px`);
+    }
+    new ResizeObserver(resizeLayout).observe(stage);
+    window.addEventListener("resize", resizeLayout);
+    resizeLayout();
+
     for (const [id, screen] of Object.entries(screens)) {
       const section = document.createElement("section");
       section.className = "screen";
       section.dataset.screen = id;
-      if (id === HOME) {
-        section.innerHTML = `<div class="scroll-body"><img src="${screen.scrollImage}" alt="${screen.name}主体" draggable="false"></div><div class="fixed-bottom-nav"><img src="${screen.image}" alt="${screen.name}底部导航" draggable="false"></div>`;
+      if (tabScreens.includes(id)) {
+        section.classList.add("has-nav");
+        section.innerHTML = `<div class="scroll-body"><div class="content-canvas${id === HOME ? " home-content" : ""}"><img src="${screen.scrollImage || screen.image}" alt="${screen.name}主体" draggable="false"></div></div><nav class="fixed-bottom-nav" aria-label="底部导航"><div class="nav-art"><img src="${screen.image}" alt="${screen.name}底部导航" draggable="false"></div></nav>`;
+        tabScreens.forEach((destination, index) => {
+          const tab = document.createElement("button");
+          tab.type = "button";
+          tab.className = "hotspot";
+          tab.style.left = `${index * 25}%`;
+          tab.setAttribute("aria-label", `跳转到${screens[destination].name}`);
+          if (destination === id) tab.setAttribute("aria-current", "page");
+          tab.addEventListener("click", () => go(destination, true));
+          section.querySelector(".nav-art").appendChild(tab);
+        });
       } else if (screen.rulesBody) {
-        section.innerHTML = `<img src="${screen.image}" alt="${screen.name}" draggable="false"><div class="rules-body">${rulesHtml}</div><div class="rules-footer"><img src="assets/rules-footer-button.png" alt="底部按钮" draggable="false"></div>`;
+        section.innerHTML = `<div class="fit-canvas"><img src="${screen.image}" alt="${screen.name}" draggable="false"><div class="rules-body">${rulesHtml}</div><div class="rules-footer"><img src="assets/rules-footer-button.png" alt="底部按钮" draggable="false"></div></div>`;
       } else {
-        section.innerHTML = `<img src="${screen.image}" alt="${screen.name}" draggable="false">`;
+        section.innerHTML = `<div class="fit-canvas"><img src="${screen.image}" alt="${screen.name}" draggable="false"></div>`;
       }
       stage.appendChild(section);
 
@@ -124,18 +160,11 @@
     for (const h of hotspots) {
       const root = stage.querySelector(`[data-screen="${h.screen}"]`);
       if (!root || !screens[h.to]) continue;
-      let target = root;
-      let baseHeight = 896;
+      const hasNav = tabScreens.includes(h.screen);
+      if (hasNav && h.y >= 780) continue;
+      let target = root.querySelector(hasNav ? ".content-canvas" : ".fit-canvas");
+      let baseHeight = hasNav ? (h.screen === HOME ? 1267 : 804) : 896;
       let y = h.y;
-      if (h.screen === HOME && h.layer === "scroll") {
-        target = root.querySelector(".scroll-body");
-        baseHeight = 1267;
-      }
-      if (h.screen === HOME && h.layer === "nav") {
-        target = root.querySelector(".fixed-bottom-nav");
-        y = h.y - 804;
-        baseHeight = 92;
-      }
       if (h.layer === "rulesFooter") {
         target = root.querySelector(".rules-footer");
         y = h.y - 796;
