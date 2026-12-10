@@ -26,9 +26,13 @@
     .nav-art .hotspot { top: 0; width: 25%; height: 100%; border-radius: 0; }
     .fit-canvas { position: absolute; left: 50%; bottom: var(--safe-bottom); width: var(--fit-width, 100%); height: var(--fit-height, 100%); transform: translateX(-50%); }
     .fit-canvas > img { width: 100%; height: 100%; }
-    .rules-body { position: absolute; left: 5.797101%; top: 35.044643%; width: 88.405797%; height: 52.8125%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; z-index: 3; padding: 0 0 24px; color: #222; background: #fff; font-family: Roboto, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
-    .rules-footer { position: absolute; left: 0; right: 0; bottom: 0; height: 11.160714%; z-index: 6; background: transparent; }
-    .rules-footer::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; background: #fff; }
+    .rules-canvas { inset: 0; width: 100%; height: 100%; transform: none; background: #fff; }
+    .rules-canvas > img { width: 100%; height: calc(896 * var(--unit)); }
+    .rules-sheet { position: absolute; inset: min(calc(280 * var(--unit)), 32%) 0 0; border-radius: calc(16 * var(--unit)) calc(16 * var(--unit)) 0 0; background: #fff; }
+    .rules-sheet::before { content: ""; position: absolute; top: calc(12 * var(--unit)); left: 50%; width: calc(48 * var(--unit)); height: 4px; transform: translateX(-50%); border-radius: 2px; background: #dedede; }
+    @media (max-height: 450px) { .rules-sheet { top: 15%; } }
+    .rules-body { position: absolute; left: 5.797101%; top: calc(40 * var(--unit)); bottom: calc(100 * var(--unit) + var(--safe-bottom)); width: 88.405797%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; z-index: 3; padding: 0 0 24px; color: #222; background: #fff; font-family: Roboto, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+    .rules-footer { position: absolute; left: 0; right: 0; bottom: var(--safe-bottom); height: calc(100 * var(--unit)); z-index: 6; background: #fff; }
     .rules-footer img { position: relative; z-index: 1; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
     .rules-content { font-size: 16px; line-height: 1.5; white-space: pre-line; }
     .rules-content h1 { margin: 0 0 12px; font-size: 20px; line-height: 1.15; font-weight: 700; }
@@ -143,7 +147,7 @@
           section.querySelector(".nav-art").appendChild(tab);
         });
       } else if (screen.rulesBody) {
-        section.innerHTML = `<div class="fit-canvas"><img data-src="${screen.image}" decoding="async" alt="${screen.name}" draggable="false"><div class="rules-body">${rulesHtml}</div><div class="rules-footer"><img data-src="assets/rules-footer-button.png" decoding="async" alt="底部按钮" draggable="false"></div></div>`;
+        section.innerHTML = `<div class="fit-canvas rules-canvas"><img data-src="${screen.image}" decoding="async" alt="${screen.name}" draggable="false"><div class="rules-sheet"><div class="rules-body">${rulesHtml}</div><div class="rules-footer"><img data-src="assets/rules-footer-button.png" decoding="async" alt="底部按钮" draggable="false"></div></div></div>`;
       } else {
         section.innerHTML = `<div class="fit-canvas"><img data-src="${screen.image}" decoding="async" alt="${screen.name}" draggable="false"></div>`;
       }
